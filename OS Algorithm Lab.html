@@ -1,0 +1,1453 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>OS Algorithm Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: fixed control column on the left, chart + results stacked on the right, floating task manager on top. */
+:root {
+  --bg: #0d1117;
+  --panel: #141a22;
+  --panel-2: #10151c;
+  --line: #242d39;
+  --grid: #1a222c;
+  --ink: #e8edf4;
+  --mut: #8a96a6;
+  --mut-2: #aeb9c8;
+  --accent: #5b8def;
+  --accent-ink: #071126;
+  --warn: #f0a020;
+  --good: #3db89e;
+  --bad: #ee6e5e;
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); }
+body {
+  font: 14px/1.5 var(--font-ui);
+  color: var(--ink);
+  padding-block: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(300px, 350px) minmax(0, 1fr);
+  gap: 20px;
+  max-width: 1440px;
+  margin: 0 auto;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static !important; max-height: none !important; }
+}
+
+/* ---- control column ---- */
+.side {
+  position: sticky; top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 18px;
+  min-width: 0;
+}
+.brand { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+.brand i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 2px solid; }
+.brand i:nth-child(1) { border-color: #f0a020; background: repeating-linear-gradient(45deg, rgba(240,160,32,.6) 0 2px, rgba(240,160,32,.2) 2px 5px); }
+.brand i:nth-child(2) { border-color: #3db89e; background: repeating-linear-gradient(-45deg, rgba(61,184,158,.6) 0 2px, rgba(61,184,158,.2) 2px 5px); }
+.brand i:nth-child(3) { border-color: #e6cf48; background: repeating-linear-gradient(90deg, rgba(230,207,72,.6) 0 2px, rgba(230,207,72,.2) 2px 5px); }
+.brand span { margin-left: 4px; }
+.lab { font: 500 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); margin-bottom: 8px; }
+.grp { min-width: 0; }
+
+.areas { display: flex; flex-direction: column; gap: 2px; }
+.areas button {
+  text-align: left; background: transparent; border: 1px solid transparent;
+  padding: 8px 10px; border-radius: 6px; color: var(--mut-2);
+}
+.areas button:hover { background: #18202a; }
+.areas button.on { background: #1d2735; border-color: var(--line); color: var(--ink); font-weight: 600; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: 500 12px var(--font-mono); padding: 5px 9px; border-radius: 6px;
+  background: transparent; border: 1px solid var(--line); color: var(--mut-2);
+}
+.chip:hover { border-color: #38465a; color: var(--ink); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+input[type=number], input[type=text], select {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 8px; font: 13px var(--font-mono); width: 100%; min-width: 0;
+}
+input[type=number] { padding-right: 4px; }
+select { appearance: auto; }
+.hint { color: var(--mut); font-size: 12px; margin-top: 6px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fld > span { display: block; font-size: 12px; color: var(--mut-2); margin-bottom: 4px; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mut-2); margin-top: 10px; }
+.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+
+.ptable { display: grid; grid-template-columns: 40px repeat(3, minmax(0, 1fr)) 26px; gap: 6px; align-items: center; }
+.ptable .ph { font: 500 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.ptable .pid { font: 700 13px var(--font-mono); }
+.ptable.nopr .pr { opacity: .35; }
+.x { background: transparent; border: 0; color: var(--mut); font-size: 18px; line-height: 1; border-radius: 4px; padding: 0; height: 26px; }
+.x:hover { color: var(--bad); background: #1d2430; }
+
+.bkin { display: grid; gap: 5px; align-items: center; }
+.bkin .ph { font: 500 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); text-align: center; }
+.bkin .pid { font: 700 12px var(--font-mono); }
+.bkin input { padding: 5px 2px; text-align: center; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn { border: 1px solid var(--line); background: #18202a; padding: 8px 12px; border-radius: 6px; font-weight: 500; }
+.btn:hover { border-color: #38465a; }
+.btn.primary { grid-column: 1 / -1; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 12px; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.sm { padding: 5px 10px; font: 500 12px var(--font-mono); }
+.btn.add { width: 100%; margin-top: 10px; border-style: dashed; background: transparent; color: var(--mut-2); }
+
+/* ---- main column ---- */
+.main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.top h1 { font: 600 22px/1.2 var(--font-ui); letter-spacing: -.01em; margin: 0; }
+.top p { margin: 2px 0 0; color: var(--mut); font-size: 13px; }
+.tmbtn { display: inline-flex; align-items: center; gap: 8px; background: #18202a; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-weight: 500; }
+.tmbtn:hover { border-color: #38465a; }
+.tmbtn[aria-pressed=true] { border-color: var(--accent); }
+.tmbtn svg { display: block; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.cardhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cap { font: 500 12px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mut-2); }
+.ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ctl label.pz { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--mut-2); cursor: pointer; }
+.ctl input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+.ctl select { width: auto; padding: 4px 6px; font-size: 12px; }
+.plot { margin-top: 12px; overflow-x: auto; padding-bottom: 4px; min-height: 120px; }
+.status { margin-top: 10px; font: 14px var(--font-mono); min-height: 22px; overflow-wrap: anywhere; }
+.status .k { color: var(--mut); margin-right: 8px; }
+.status .v { color: var(--ink); font-weight: 600; }
+.note { margin-top: 14px; color: var(--mut); font-size: 13px; }
+.empty { color: var(--mut); padding: 30px 6px; text-align: center; }
+.err { background: rgba(238,110,94,.1); border: 1px solid rgba(238,110,94,.5); color: #f6b4ab; border-radius: 8px; padding: 10px 14px; font-size: 13px; }
+
+/* gantt + disk svg */
+.gantt, .dsk { display: block; }
+.gantt .g { stroke: var(--grid); stroke-width: 1; }
+.gantt .gbg { fill: #0f141b; }
+.gantt .ax, .dsk .ax { stroke: #3a4554; stroke-width: 1.5; }
+.gantt .tk, .dsk .tk { fill: var(--mut-2); font: 13px var(--font-mono); }
+.gantt .cur { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.gantt .idle { fill: none; stroke: #3a4554; stroke-dasharray: 5 4; stroke-width: 1.5; }
+.gantt .idl { fill: var(--mut); font: 12px var(--font-mono); }
+.gantt .chip { fill: #1a1f27; font: 700 15px var(--font-mono); }
+.gantt .chip2 { font: 700 11px var(--font-mono); }
+.dsk .g { stroke: var(--grid); stroke-width: 1; }
+.dsk .seg { stroke: var(--warn); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.dsk .seg.j { stroke: var(--mut); stroke-dasharray: 6 5; }
+.dsk .nd { fill: var(--panel); stroke: var(--warn); stroke-width: 2; }
+.dsk .nd.e { stroke: var(--mut); }
+.dsk .nl { fill: var(--ink); font: 600 12px var(--font-mono); }
+.dsk .head { fill: var(--accent); }
+.dsk .hl { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 4; }
+
+/* results */
+.resh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.tile .tl { font: 500 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.tile .tv { font: 600 20px var(--font-mono); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .ts { font-size: 11px; color: var(--mut); }
+.tablewrap { overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font: 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+table.t th { text-align: left; font: 500 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.t td { padding: 7px 10px 7px 0; border-bottom: 1px solid #1b232d; white-space: nowrap; }
+table.t tr.cur td { color: var(--ink); font-weight: 600; }
+table.t td.dim { color: var(--mut); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 8px; }
+.badge { font: 500 10px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--good); color: var(--good); border-radius: 4px; padding: 1px 6px; margin-left: 8px; }
+.sub { font: 500 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); margin: 18px 0 6px; }
+.explain h3 { margin: 0 0 6px; font-size: 15px; }
+.explain p { margin: 0 0 8px; color: var(--mut-2); }
+.explain .fm { font: 12px var(--font-mono); color: var(--mut); }
+
+/* memory view */
+.mem { display: flex; flex-direction: column; gap: 14px; }
+.mq { display: flex; flex-wrap: wrap; gap: 8px; }
+.pchip { font: 600 12px var(--font-mono); border: 2px solid; border-radius: 6px; padding: 4px 9px; opacity: .45; }
+.pchip small { font-weight: 400; margin-left: 6px; color: var(--mut-2); }
+.pchip.done { opacity: 1; }
+.pchip.now { opacity: 1; box-shadow: 0 0 0 3px rgba(91,141,239,.35); }
+.pchip.fail { opacity: 1; border-style: dashed; border-color: var(--bad) !important; color: var(--bad); }
+.mrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; }
+.mlab { font: 600 12px var(--font-mono); }
+.mlab span { display: block; color: var(--mut); font-weight: 400; }
+.mtrack { height: 46px; }
+.mbar { display: flex; height: 100%; border: 1px dashed #3a4554; border-radius: 6px; overflow: hidden; transition: border-color .4s; }
+.mrow.cur .mbar { border-color: var(--accent); border-style: solid; }
+.mseg { border: 2px solid; border-radius: 4px; margin: 2px; display: flex; align-items: center; justify-content: center; font: 700 12px var(--font-mono); overflow: hidden; white-space: nowrap; color: var(--ink); transition: flex-grow .5s; }
+.mseg small { font-weight: 400; margin-left: 5px; color: var(--ink); opacity: .8; }
+.mfree { display: flex; align-items: center; justify-content: center; font: 12px var(--font-mono); color: var(--mut); overflow: hidden; white-space: nowrap; }
+@media (max-width: 560px) { .mrow { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* page replacement grid */
+.pg { display: grid; gap: 4px; width: max-content; }
+.pg .lc { font: 500 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); align-self: center; padding-right: 8px; position: sticky; left: 0; background: var(--panel); }
+.pg .c { width: 38px; height: 34px; display: flex; align-items: center; justify-content: center; font: 600 14px var(--font-mono); border-radius: 5px; border: 1px solid transparent; visibility: hidden; }
+.pg .c.on { visibility: visible; }
+.pg .c.ref { background: #1c2430; color: var(--ink); }
+.pg .c.fr { background: var(--panel-2); border-color: var(--line); color: var(--mut-2); }
+.pg .c.fr.ld { border-color: var(--warn); color: var(--ink); background: rgba(240,160,32,.14); }
+.pg .c.rs { font-size: 12px; }
+.pg .c.rs.f { color: var(--warn); }
+.pg .c.rs.h { color: var(--good); }
+.pg .c.cur { box-shadow: 0 0 0 2px var(--accent); }
+
+/* banker view */
+.bk { display: flex; flex-direction: column; gap: 14px; }
+.bk table { border-collapse: collapse; font: 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+.bk th { font: 500 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); padding: 3px 8px; text-align: center; border-bottom: 1px solid var(--line); }
+.bk td { padding: 5px 8px; text-align: center; border-bottom: 1px solid #1b232d; }
+.bk td.pid { text-align: left; font-weight: 700; }
+.bk td.gap, .bk th.gap { border-left: 1px solid var(--line); }
+.bk tr.fin td { color: var(--good); }
+.bk tr.try td { background: rgba(91,141,239,.14); }
+.bk tr.try.no td { background: rgba(238,110,94,.12); }
+.work { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 600 15px var(--font-mono); }
+.work .vec { display: inline-flex; gap: 6px; }
+.work .vec b { background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 3px 10px; min-width: 38px; text-align: center; }
+.work .l { color: var(--mut); font-weight: 500; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.log { max-height: 190px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 8px 12px; font: 12.5px/1.7 var(--font-mono); }
+.log div.no { color: var(--mut); }
+.log div.ok b { color: var(--good); }
+.log div.last { color: var(--ink); }
+.seq { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 12px var(--font-mono); color: var(--mut); }
+.seq .pchip { opacity: 1; }
+.verdict { border-radius: 8px; padding: 10px 14px; font-weight: 600; border: 1px solid; }
+.verdict.good { border-color: var(--good); color: var(--good); background: rgba(61,184,158,.08); }
+.verdict.bad { border-color: var(--bad); color: #f6b4ab; background: rgba(238,110,94,.08); }
+.checks { display: flex; flex-direction: column; gap: 4px; font: 13px var(--font-mono); }
+.checks .ok::before { content: '✓ '; color: var(--good); }
+.checks .no::before { content: '✗ '; color: var(--bad); }
+
+/* floating task manager */
+.tm {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column;
+  background: #10151c; border: 1px solid #2c3746; border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  z-index: 20;
+}
+.tm-h { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px 9px 14px; border-bottom: 1px solid var(--line); cursor: grab; user-select: none; touch-action: none; }
+.tm-h:active { cursor: grabbing; }
+.tm-t { font: 600 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.tm-b { display: flex; gap: 2px; }
+.tm-b button { background: transparent; border: 0; width: 26px; height: 26px; border-radius: 5px; color: var(--mut-2); font-size: 16px; line-height: 1; }
+.tm-b button:hover { background: #1d2430; color: var(--ink); }
+.tm-body { padding: 12px 14px 14px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.tm-run { font: 12px var(--font-mono); color: var(--mut-2); overflow-wrap: anywhere; }
+.mt-top { display: flex; align-items: baseline; justify-content: space-between; }
+.mt-n { font: 600 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.mt-v { font: 600 24px var(--font-mono); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 4px; background: #1b232d; overflow: hidden; margin: 4px 0 6px; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 4px; transition: width .4s; }
+.spark { display: block; width: 100%; height: 34px; }
+.spark polyline { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.mt-d { font: 11px var(--font-mono); color: var(--mut); overflow-wrap: anywhere; }
+.mult { display: flex; align-items: center; gap: 8px; font: 11px var(--font-mono); color: var(--mut-2); margin-top: 4px; }
+.mult input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.mult output { min-width: 48px; text-align: right; }
+.tm-procs table { width: 100%; border-collapse: collapse; font: 12px var(--font-mono); }
+.tm-procs th { text-align: left; font: 500 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); padding: 3px 4px; border-bottom: 1px solid var(--line); }
+.tm-procs td { padding: 4px; border-bottom: 1px solid #1b232d; }
+.st-running { color: var(--good); } .st-ready { color: var(--warn); } .st-done { color: var(--mut); } .st-new { color: var(--mut); }
+.tm.min .tm-body { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i, .mseg, .mbar { transition: none; }
+}
+
+</style>
+<div class="app">
+  <aside class="side" id="side" aria-label="Simulation controls"></aside>
+
+  <main class="main">
+    <header class="top">
+      <div>
+        <h1 id="h1">CPU scheduling</h1>
+        <p id="h1sub"></p>
+      </div>
+      <button class="tmbtn" id="tmBtn" aria-pressed="false" type="button">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="8" width="3.5" height="7" fill="#f0a020"/><rect x="6.2" y="3" width="3.5" height="12" fill="#3db89e"/><rect x="11.5" y="6" width="3.5" height="9" fill="#e6cf48"/></svg>
+        Task manager
+      </button>
+    </header>
+
+    <div class="err" id="err" hidden role="alert"></div>
+
+    <section class="card" aria-label="Chart">
+      <div class="cardhead">
+        <div class="cap" id="cap"></div>
+        <div class="ctl">
+          <label class="pz"><input type="checkbox" id="pause"> Pause</label>
+          <button class="btn sm" id="restart" type="button">Restart</button>
+          <button class="btn sm" id="skip" type="button">Skip to end</button>
+          <select id="speed" aria-label="Animation speed">
+            <option value="0.35">Very slow</option>
+            <option value="0.7" selected>Slow</option>
+            <option value="1.5">Normal</option>
+            <option value="4">Fast</option>
+          </select>
+        </div>
+      </div>
+      <div class="plot" id="plot"></div>
+      <div class="status" id="status"><span class="k" id="stK"></span><span class="v" id="stV"></span></div>
+      <div class="note" id="foot"></div>
+    </section>
+
+    <section class="card" id="results" aria-label="Results"></section>
+    <section class="card explain" id="explain" aria-label="How it works"></section>
+  </main>
+</div>
+
+<div class="tm" id="tm" hidden role="dialog" aria-label="Task manager">
+  <div class="tm-h" id="tmH">
+    <span class="tm-t">Task manager</span>
+    <span class="tm-b">
+      <button id="tmMin" type="button" aria-label="Minimize">–</button>
+      <button id="tmClose" type="button" aria-label="Close">×</button>
+    </span>
+  </div>
+  <div class="tm-body" id="tmBody"></div>
+</div>
+
+<script>
+/* Simulation logic only. No DOM access in this file. */
+
+function cmpKey(a, b) {
+  for (let i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] - b[i]; }
+  return 0;
+}
+
+/* ---------- CPU scheduling ---------- */
+function simulateCPU(procs, algo, quantum) {
+  const n = procs.length;
+  const P = procs.map((p, i) => ({ id: p.id, at: p.at, bt: p.bt, pr: p.pr, idx: i, rem: p.bt, start: null, ct: null, q: false }));
+  const slices = [];
+  let t = 0, done = 0, cur = -1;
+  const push = (idx, s, e, merge) => {
+    const last = slices[slices.length - 1];
+    if (merge && last && last.idx === idx && last.e === s) last.e = e;
+    else slices.push({ idx, s, e });
+  };
+
+  if (algo === 'rr') {
+    const queue = [];
+    const admit = (upto) => {
+      P.filter(p => !p.q && p.at <= upto).sort((a, b) => a.at - b.at || a.idx - b.idx)
+        .forEach(p => { p.q = true; queue.push(p); });
+    };
+    admit(t);
+    while (done < n) {
+      if (!queue.length) {
+        const nxt = Math.min(...P.filter(p => !p.q).map(p => p.at));
+        push(-1, t, nxt, true); t = nxt; admit(t); continue;
+      }
+      const p = queue.shift();
+      if (p.start === null) p.start = t;
+      const run = Math.min(quantum, p.rem);
+      push(p.idx, t, t + run, false);
+      t += run; p.rem -= run;
+      admit(t);
+      if (p.rem > 0) queue.push(p); else { p.ct = t; done++; }
+    }
+  } else {
+    const keyFns = {
+      fcfs: p => [p.at, p.idx],
+      sjf: p => [p.bt, p.at, p.idx],
+      srtf: p => [p.rem, cur === p.idx ? 0 : 1, p.at, p.idx],
+      prio_np: p => [p.pr, p.at, p.idx],
+      prio_p: p => [p.pr, cur === p.idx ? 0 : 1, p.at, p.idx]
+    };
+    const preemptive = algo === 'srtf' || algo === 'prio_p';
+    const keyFn = keyFns[algo];
+    while (done < n) {
+      const ready = P.filter(p => p.rem > 0 && p.at <= t);
+      if (!ready.length) {
+        const nxt = Math.min(...P.filter(p => p.rem > 0).map(p => p.at));
+        push(-1, t, nxt, true); t = nxt; cur = -1; continue;
+      }
+      const pick = ready.reduce((a, b) => cmpKey(keyFn(a), keyFn(b)) <= 0 ? a : b);
+      const run = preemptive ? 1 : pick.rem;
+      if (pick.start === null) pick.start = t;
+      push(pick.idx, t, t + run, true);
+      t += run; pick.rem -= run; cur = pick.idx;
+      if (pick.rem === 0) { pick.ct = t; done++; cur = -1; }
+    }
+  }
+
+  const total = slices.length ? slices[slices.length - 1].e : 0;
+  const rows = P.map(p => ({
+    id: p.id, at: p.at, bt: p.bt, pr: p.pr, start: p.start, ct: p.ct,
+    tat: p.ct - p.at, wt: p.ct - p.at - p.bt, rt: p.start - p.at
+  }));
+  const avg = k => rows.reduce((a, r) => a + r[k], 0) / n;
+  const busy = rows.reduce((a, r) => a + r.bt, 0);
+
+  const ticks = [];
+  for (let k = 0; k < total; k++) {
+    const sl = slices.find(s => s.s <= k && k < s.e);
+    const parts = [sl && sl.idx >= 0 ? P[sl.idx].id + ' runs' : 'CPU idle'];
+    const fin = P.filter(p => p.ct === k).map(p => p.id);
+    const arr = P.filter(p => p.at === k && k > 0).map(p => p.id);
+    if (fin.length) parts.push(fin.join(', ') + ' finished');
+    if (arr.length) parts.push(arr.join(', ') + ' arrives');
+    ticks.push({ t: k, text: parts.join(' · '), running: sl ? sl.idx : -1 });
+  }
+  return {
+    slices, rows, total, ticks,
+    avgWT: avg('wt'), avgTAT: avg('tat'), avgRT: avg('rt'),
+    util: total ? busy / total * 100 : 0, throughput: total ? n / total : 0
+  };
+}
+
+/* ---------- Contiguous memory allocation ---------- */
+function simulateMem(blocks, sizes, algo) {
+  const rem = blocks.slice();
+  const alloc = blocks.map(() => []);
+  const steps = [];
+  sizes.forEach((sz, pi) => {
+    const fits = [];
+    rem.forEach((r, i) => { if (r >= sz) fits.push(i); });
+    let pick = -1;
+    if (fits.length) {
+      if (algo === 'first') pick = fits[0];
+      else if (algo === 'best') pick = fits.reduce((a, b) => rem[b] < rem[a] ? b : a);
+      else pick = fits.reduce((a, b) => rem[b] > rem[a] ? b : a);
+    }
+    const holeBefore = pick >= 0 ? rem[pick] : null;
+    if (pick >= 0) { rem[pick] -= sz; alloc[pick].push({ pi, size: sz }); }
+    steps.push({
+      pi, size: sz, block: pick, fits: fits.slice(), holeBefore,
+      holeAfter: pick >= 0 ? rem[pick] : null,
+      rem: rem.slice(), alloc: alloc.map(a => a.slice())
+    });
+  });
+  return {
+    steps, placed: steps.filter(s => s.block >= 0).length,
+    totalFree: rem.reduce((a, b) => a + b, 0), largest: Math.max(0, ...rem), rem, alloc
+  };
+}
+
+/* ---------- Page replacement ---------- */
+function simulatePage(refs, F, algo) {
+  const frames = Array(F).fill(null);
+  const loaded = Array(F).fill(-1);
+  const last = Array(F).fill(-1);
+  const argmin = arr => arr.reduce((b, v, i) => v < arr[b] ? i : b, 0);
+  const cols = [];
+  let faults = 0;
+  refs.forEach((p, i) => {
+    const hit = frames.indexOf(p);
+    if (hit >= 0) {
+      last[hit] = i;
+      cols.push({ page: p, frames: frames.slice(), hit: true, slot: hit, victim: null, why: 'already in memory' });
+      return;
+    }
+    faults++;
+    let slot = frames.indexOf(null), victim = null, why = 'free frame available';
+    if (slot < 0) {
+      if (algo === 'fifo') { slot = argmin(loaded); why = 'oldest page in memory'; }
+      else if (algo === 'lru') { slot = argmin(last); why = 'least recently used'; }
+      else {
+        let best = -1, bestD = -1;
+        for (let s = 0; s < F; s++) {
+          const nx = refs.indexOf(frames[s], i + 1);
+          const d = nx < 0 ? Infinity : nx;
+          if (d > bestD) { bestD = d; best = s; }
+        }
+        slot = best;
+        why = bestD === Infinity ? 'never used again' : 'used farthest in the future (reference ' + (bestD + 1) + ')';
+      }
+      victim = frames[slot];
+    }
+    frames[slot] = p; loaded[slot] = i; last[slot] = i;
+    cols.push({ page: p, frames: frames.slice(), hit: false, slot, victim, why });
+  });
+  const n = refs.length;
+  return { cols, faults, hits: n - faults, hitRatio: n ? (n - faults) / n * 100 : 0 };
+}
+
+/* ---------- Disk scheduling ---------- */
+function simulateDisk(req, head, size, dir, algo, countJump) {
+  const max = size - 1, up = dir === 'up';
+  const asc = (a, b) => a - b, desc = (a, b) => b - a;
+  const pts = [{ pos: head, jump: false, svc: false }];
+  const add = (pos, svc, jump) => pts.push({ pos, jump: !!jump, svc: !!svc });
+
+  if (algo === 'fcfs') {
+    req.forEach(r => add(r, true));
+  } else if (algo === 'sstf') {
+    const left = req.slice();
+    let pos = head;
+    while (left.length) {
+      let bi = 0;
+      for (let i = 1; i < left.length; i++) {
+        const di = Math.abs(left[i] - pos), db = Math.abs(left[bi] - pos);
+        if (di < db || (di === db && left[i] < left[bi])) bi = i;
+      }
+      pos = left.splice(bi, 1)[0];
+      add(pos, true);
+    }
+  } else {
+    const circular = algo === 'cscan' || algo === 'clook';
+    const A = up ? req.filter(r => r >= head).sort(asc) : req.filter(r => r <= head).sort(desc);
+    const B = up ? req.filter(r => r < head).sort(circular ? asc : desc)
+                 : req.filter(r => r > head).sort(circular ? desc : asc);
+    const end = up ? max : 0, start = up ? 0 : max;
+    A.forEach(r => add(r, true));
+    if (algo === 'scan' || algo === 'cscan') {
+      if (pts[pts.length - 1].pos !== end) add(end, false);
+    }
+    if (algo === 'cscan') {
+      if (B.length) { add(start, false, true); B.forEach(r => add(r, true)); }
+    } else if (algo === 'clook') {
+      B.forEach((r, i) => add(r, true, i === 0));
+    } else {
+      B.forEach(r => add(r, true));
+    }
+  }
+  const segs = [];
+  for (let i = 1; i < pts.length; i++) {
+    segs.push({ from: pts[i - 1].pos, to: pts[i].pos, jump: pts[i].jump, len: Math.abs(pts[i].pos - pts[i - 1].pos) });
+  }
+  const total = segs.reduce((a, s) => a + (!s.jump || countJump ? s.len : 0), 0);
+  return { pts, segs, total, max };
+}
+
+/* ---------- Banker's algorithm ---------- */
+function bankerSafety(alloc, max, avail) {
+  const n = alloc.length;
+  const need = alloc.map((r, i) => r.map((v, j) => max[i][j] - v));
+  const work = avail.slice(), fin = Array(n).fill(false), seq = [], steps = [];
+  let progress = true, pass = 0;
+  while (progress && seq.length < n) {
+    progress = false; pass++;
+    for (let i = 0; i < n; i++) {
+      if (fin[i]) continue;
+      const ok = need[i].every((v, j) => v <= work[j]);
+      const before = work.slice();
+      if (ok) {
+        for (let j = 0; j < work.length; j++) work[j] += alloc[i][j];
+        fin[i] = true; seq.push(i); progress = true;
+      }
+      steps.push({ pass, i, ok, before, after: work.slice(), fin: fin.slice(), seq: seq.slice() });
+    }
+  }
+  return { need, safe: seq.length === n, seq, steps, work, fin };
+}
+
+function bankerRequest(alloc, max, avail, pi, req) {
+  const need = max[pi].map((v, j) => v - alloc[pi][j]);
+  const checks = [];
+  const c1 = req.every((v, j) => v <= need[j]);
+  checks.push({ ok: c1, text: 'Request ≤ Need of P' + pi });
+  if (!c1) return { checks, granted: false, safety: null, tentative: null, verdict: 'Denied: P' + pi + ' asks for more than its remaining need.' };
+  const c2 = req.every((v, j) => v <= avail[j]);
+  checks.push({ ok: c2, text: 'Request ≤ Available' });
+  if (!c2) return { checks, granted: false, safety: null, tentative: null, verdict: 'P' + pi + ' must wait: the resources are not available yet.' };
+  const alloc2 = alloc.map(r => r.slice());
+  alloc2[pi] = alloc2[pi].map((v, j) => v + req[j]);
+  const avail2 = avail.map((v, j) => v - req[j]);
+  const safety = bankerSafety(alloc2, max, avail2);
+  checks.push({ ok: safety.safe, text: 'State is safe after pretending to grant' });
+  return {
+    checks, granted: safety.safe, safety, tentative: { alloc: alloc2, avail: avail2 },
+    verdict: safety.safe ? 'Granted: the system stays in a safe state.' : 'Denied: granting it would leave the system in an unsafe state.'
+  };
+}
+
+
+
+</script>
+<script>
+(function () {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const num = x => +Number(x).toFixed(2);
+const vec = a => '(' + a.join(', ') + ')';
+const RN = ['A', 'B', 'C', 'D'];
+
+function int(v, what, min) {
+  const x = Number(v);
+  if (v === '' || v === null || v === undefined || !Number.isInteger(x) || x < min)
+    throw new Error(what + ' must be a whole number of at least ' + min + '.');
+  return x;
+}
+function list(str, what, min) {
+  const parts = String(str).trim().split(/[\s,;]+/).filter(Boolean);
+  if (!parts.length) throw new Error(what + ': enter at least one number.');
+  return parts.map(x => int(x, what, min));
+}
+function setPath(o, p, v) {
+  const k = p.split('.');
+  let t = o;
+  for (let i = 0; i < k.length - 1; i++) t = t[k[i]];
+  t[k[k.length - 1]] = v;
+}
+
+/* ---------- palette (taken from the reference chart) ---------- */
+const PAL = [
+  { c: '#f0a020', l: '#f7dcae' }, { c: '#3db89e', l: '#c4eadf' }, { c: '#e6cf48', l: '#f5efae' },
+  { c: '#9a86f0', l: '#ddd6fb' }, { c: '#ec7fa7', l: '#f8d3e1' }, { c: '#5bb4ee', l: '#cfe8f9' },
+  { c: '#86cc58', l: '#dcf0c6' }, { c: '#ee6e5e', l: '#f8cfc9' }
+];
+const col = i => PAL[((i % 8) + 8) % 8];
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function hatch(i) {
+  const c = col(i).c, d = ['45deg', '-45deg', '0deg', '90deg', '45deg', '-45deg', '45deg', '-45deg'][i % 8];
+  return 'background:repeating-linear-gradient(' + d + ',' + rgba(c, .6) + ' 0 2px,' + rgba(c, .26) + ' 2px 7px);border-color:' + c;
+}
+(function patterns() {
+  let s = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>';
+  PAL.forEach((p, i) => {
+    const rot = [45, -45, 90, 0, 45, -45, 45, -45][i];
+    const g = i >= 6 ? 5 : 8, w = i >= 6 ? 1.6 : 3, h = g / 2;
+    let body = '<line x1="' + h + '" y1="0" x2="' + h + '" y2="' + g + '" stroke="' + p.c + '" stroke-opacity=".62" stroke-width="' + w + '"/>';
+    if (i === 4) body += '<line x1="0" y1="' + h + '" x2="' + g + '" y2="' + h + '" stroke="' + p.c + '" stroke-opacity=".62" stroke-width="' + w + '"/>';
+    if (i === 5) body = '<circle cx="' + h + '" cy="' + h + '" r="1.7" fill="' + p.c + '" fill-opacity=".75"/>';
+    s += '<pattern id="hp' + i + '" width="' + g + '" height="' + g + '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rot + ')"><rect width="' + g + '" height="' + g + '" fill="' + p.c + '" fill-opacity=".26"/>' + body + '</pattern>';
+  });
+  s += '</defs></svg>';
+  document.body.insertAdjacentHTML('afterbegin', s);
+})();
+
+/* ---------- algorithm catalogue ---------- */
+const AREAS = [
+  { id: 'cpu', name: 'CPU scheduling' },
+  { id: 'mem', name: 'Memory allocation' },
+  { id: 'page', name: 'Page replacement' },
+  { id: 'disk', name: 'Disk scheduling' },
+  { id: 'bank', name: 'Deadlock avoidance' }
+];
+const ALG = {
+  cpu: [
+    { id: 'fcfs', chip: 'FCFS', name: 'First Come, First Served', cap: 'FCFS',
+      desc: 'Processes run in the order they arrive, each one to completion. It is simple and fair in order, but one long job at the front makes every later job wait (the convoy effect).' },
+    { id: 'sjf', chip: 'SJF', name: 'Shortest Job First (non-preemptive)', cap: 'SJF · non-preemptive',
+      desc: 'Whenever the CPU becomes free, it picks the ready process with the smallest burst time and runs it to completion. Ties go to the earlier arrival. It gives the lowest average waiting time of the non-preemptive methods, but long jobs can starve.' },
+    { id: 'srtf', chip: 'SRTF', name: 'Shortest Remaining Time First', cap: 'SRTF · preemptive',
+      desc: 'The preemptive form of SJF. At every time unit the CPU runs the ready process with the least time left, so a short newcomer can interrupt a longer job. Ties keep the process that is already running.' },
+    { id: 'prio_np', chip: 'Priority NP', name: 'Priority (non-preemptive)', cap: 'Priority · non-preemptive',
+      desc: 'The ready process with the best priority number runs to completion. A lower number means a higher priority. Ties go to the earlier arrival. Low-priority jobs can starve.' },
+    { id: 'prio_p', chip: 'Priority P', name: 'Priority (preemptive)', cap: 'Priority · preemptive',
+      desc: 'Same ordering as the non-preemptive version, but a newly arrived process with a better priority number takes the CPU at once. The interrupted process keeps its remaining time and waits.' },
+    { id: 'rr', chip: 'Round Robin', name: 'Round Robin', cap: 'Round Robin',
+      desc: 'Ready processes share the CPU in a queue, each for at most one time quantum. An unfinished process goes to the back of the queue, and processes that arrive during its slice join ahead of it. A small quantum feels responsive but adds switching; a huge one behaves like FCFS.' }
+  ],
+  mem: [
+    { id: 'first', chip: 'First Fit', name: 'First Fit', cap: 'First Fit',
+      desc: 'Scan the free holes from the start of memory and take the first one that is big enough. It is fast, but it tends to chew up the front of memory and leave small leftovers there.' },
+    { id: 'best', chip: 'Best Fit', name: 'Best Fit', cap: 'Best Fit',
+      desc: 'Check every hole and take the smallest one that still fits. It wastes the least space per request, but it leaves many tiny holes that are hard to reuse.' },
+    { id: 'worst', chip: 'Worst Fit', name: 'Worst Fit', cap: 'Worst Fit',
+      desc: 'Take the largest hole, hoping the leftover stays big enough to be useful. In practice it often breaks up the large holes that later big requests need.' }
+  ],
+  page: [
+    { id: 'fifo', chip: 'FIFO', name: 'First-In, First-Out', cap: 'FIFO',
+      desc: 'On a page fault with all frames full, evict the page that has been in memory the longest, even if it is used often. It can show Belady\'s anomaly, where more frames cause more faults.' },
+    { id: 'lru', chip: 'LRU', name: 'Least Recently Used', cap: 'LRU',
+      desc: 'Evict the page whose last use is furthest in the past, on the assumption that recent use predicts near-future use. It is a good approximation of Optimal and never shows Belady\'s anomaly.' },
+    { id: 'opt', chip: 'Optimal', name: 'Optimal page replacement', cap: 'Optimal',
+      desc: 'Evict the page that will not be used for the longest time in the future. It needs the whole reference string in advance, so real systems cannot run it, but it is the lower bound other algorithms are measured against.' }
+  ],
+  disk: [
+    { id: 'fcfs', chip: 'FCFS', name: 'First Come, First Served', cap: 'FCFS',
+      desc: 'Serve requests in the order they arrived. It is fair, but the head can swing back and forth across the disk, so total seek distance is usually large.' },
+    { id: 'sstf', chip: 'SSTF', name: 'Shortest Seek Time First', cap: 'SSTF',
+      desc: 'Always serve the pending request closest to the current head position. It cuts seek distance a lot, but requests far from the head can starve. Ties go to the lower cylinder.' },
+    { id: 'scan', chip: 'SCAN', name: 'SCAN (elevator)', cap: 'SCAN',
+      desc: 'The head sweeps in one direction to the very end of the disk, serving requests on the way, then reverses and sweeps back.' },
+    { id: 'cscan', chip: 'C-SCAN', name: 'Circular SCAN', cap: 'C-SCAN',
+      desc: 'The head sweeps in one direction to the end of the disk, then jumps straight back to the other end and sweeps again in the same direction. Waiting times are more even than with SCAN.' },
+    { id: 'look', chip: 'LOOK', name: 'LOOK', cap: 'LOOK',
+      desc: 'Like SCAN, but the head only travels as far as the last request in each direction before reversing, instead of going to the disk edge.' },
+    { id: 'clook', chip: 'C-LOOK', name: 'Circular LOOK', cap: 'C-LOOK',
+      desc: 'Like C-SCAN, but the head only goes as far as the last request, then jumps to the first pending request at the other side.' }
+  ],
+  bank: [
+    { id: 'safety', chip: 'Safety check', name: 'Banker\'s algorithm: safety check', cap: 'Banker\'s · safety check',
+      desc: 'Need = Max − Allocation. Start with Work = Available. Repeatedly find an unfinished process whose Need fits inside Work. Pretend it finishes and releases its Allocation back into Work. If every process can finish this way, the order found is a safe sequence and the state is safe.' },
+    { id: 'request', chip: 'Resource request', name: 'Banker\'s algorithm: resource request', cap: 'Banker\'s · resource request',
+      desc: 'A process asks for more resources. The request must fit within its Need and within Available. If so, pretend to grant it and run the safety check on the result. Grant it only if the new state is safe; otherwise the process waits.' }
+  ]
+};
+
+/* ---------- state ---------- */
+const S = {
+  area: 'cpu',
+  algo: { cpu: 'rr', mem: 'first', page: 'fifo', disk: 'fcfs', bank: 'safety' },
+  quantum: 2,
+  procs: [],
+  mem: { blocks: '', sizes: '' },
+  page: { refs: '', frames: 3 },
+  disk: { queue: '', head: 53, size: 200, dir: 'up', jump: true },
+  bank: { n: 5, m: 3, alloc: [], max: [], avail: [], rp: 0, req: [] }
+};
+
+const RANDOM = {
+  cpu() {
+    const n = rnd(4, 5);
+    S.procs = Array.from({ length: n }, (_, i) => ({ id: 'P' + (i + 1), at: i === 0 ? 0 : rnd(0, 6), bt: rnd(2, 8), pr: rnd(1, 5) }));
+    S.quantum = rnd(2, 3);
+  },
+  mem() {
+    S.mem.blocks = Array.from({ length: 5 }, () => rnd(2, 12) * 50).join(', ');
+    S.mem.sizes = Array.from({ length: rnd(4, 5) }, () => rnd(6, 45) * 10).join(', ');
+  },
+  page() {
+    S.page.refs = Array.from({ length: 16 }, () => rnd(0, 6)).join(' ');
+    S.page.frames = rnd(3, 4);
+  },
+  disk() {
+    S.disk.size = 200;
+    S.disk.queue = Array.from({ length: 8 }, () => rnd(0, 199)).join(' ');
+    S.disk.head = rnd(0, 199);
+  },
+  bank() {
+    const { n, m } = S.bank;
+    const alloc = Array.from({ length: n }, () => Array.from({ length: m }, () => rnd(0, 3)));
+    const max = alloc.map(r => r.map(v => v + rnd(0, 5)));
+    S.bank.alloc = alloc; S.bank.max = max;
+    S.bank.avail = Array.from({ length: m }, () => rnd(1, 4));
+    S.bank.rp = rnd(0, n - 1);
+    S.bank.req = Array.from({ length: m }, (_, j) => rnd(0, Math.min(max[S.bank.rp][j] - alloc[S.bank.rp][j], 2)));
+  }
+};
+const CLEAR = {
+  cpu() { S.procs = []; },
+  mem() { S.mem.blocks = ''; S.mem.sizes = ''; },
+  page() { S.page.refs = ''; },
+  disk() { S.disk.queue = ''; },
+  bank() {
+    const { n, m } = S.bank;
+    const z = () => Array.from({ length: n }, () => Array.from({ length: m }, () => ''));
+    S.bank.alloc = z(); S.bank.max = z();
+    S.bank.avail = Array(m).fill(''); S.bank.req = Array(m).fill('');
+  }
+};
+function bankResize() {
+  const { n, m } = S.bank;
+  const grid = src => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => (src[i] && src[i][j] !== undefined) ? src[i][j] : 0));
+  const row = src => Array.from({ length: m }, (_, j) => src[j] !== undefined ? src[j] : 0);
+  S.bank.alloc = grid(S.bank.alloc); S.bank.max = grid(S.bank.max);
+  S.bank.avail = row(S.bank.avail); S.bank.req = row(S.bank.req);
+  S.bank.rp = Math.min(S.bank.rp, n - 1);
+}
+
+/* ---------- control column ---------- */
+function paramsHTML() {
+  const a = S.area, al = S.algo[a];
+  let h = '';
+  if (a === 'cpu') {
+    if (al === 'rr') h += '<label class="fld"><span>Time quantum</span><input type="number" min="1" data-p="quantum" value="' + esc(S.quantum) + '"></label>';
+    if (al.startsWith('prio')) h += '<div class="hint">Lower priority number = higher priority.</div>';
+  } else if (a === 'page') {
+    h += '<label class="fld"><span>Number of frames (1 to 8)</span><input type="number" min="1" max="8" data-p="page.frames" value="' + esc(S.page.frames) + '"></label>';
+  } else if (a === 'disk') {
+    const dirs = ['scan', 'cscan', 'look', 'clook'].includes(al), circ = al === 'cscan' || al === 'clook';
+    h += '<div class="row2"><label class="fld"><span>Head position</span><input type="number" min="0" data-p="disk.head" value="' + esc(S.disk.head) + '"></label>' +
+         '<label class="fld"><span>Cylinders</span><input type="number" min="2" data-p="disk.size" value="' + esc(S.disk.size) + '"></label></div>';
+    if (dirs) h += '<label class="fld" style="margin-top:10px;display:block"><span>Initial direction</span><select data-p="disk.dir"><option value="up"' + (S.disk.dir === 'up' ? ' selected' : '') + '>Toward higher cylinders</option><option value="down"' + (S.disk.dir === 'down' ? ' selected' : '') + '>Toward lower cylinders</option></select></label>';
+    if (circ) h += '<label class="chk"><input type="checkbox" data-p="disk.jump"' + (S.disk.jump ? ' checked' : '') + '> Count the return jump in total seek</label>';
+  } else if (a === 'bank') {
+    const opt = (v, cur) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + v + '</option>';
+    h += '<div class="row2"><label class="fld"><span>Processes</span><select data-dim="n">' + [2, 3, 4, 5, 6].map(v => opt(v, S.bank.n)).join('') + '</select></label>' +
+         '<label class="fld"><span>Resource types</span><select data-dim="m">' + [2, 3, 4].map(v => opt(v, S.bank.m)).join('') + '</select></label></div>';
+  }
+  return h ? '<div class="grp"><div class="lab">Options</div>' + h + '</div>' : '';
+}
+
+function inputsHTML() {
+  const a = S.area;
+  if (a === 'cpu') {
+    const showPr = S.algo.cpu.startsWith('prio');
+    let h = '<div class="ptable' + (showPr ? '' : ' nopr') + '"><div class="ph">PID</div><div class="ph">Arrival</div><div class="ph">Burst</div><div class="ph pr">Priority</div><div></div>';
+    S.procs.forEach((p, i) => {
+      h += '<div class="pid" style="color:' + col(i).c + '">' + esc(p.id) + '</div>' +
+        '<input type="number" min="0" data-p="procs.' + i + '.at" value="' + esc(p.at) + '" aria-label="' + esc(p.id) + ' arrival">' +
+        '<input type="number" min="1" data-p="procs.' + i + '.bt" value="' + esc(p.bt) + '" aria-label="' + esc(p.id) + ' burst">' +
+        '<input class="pr" type="number" min="0" data-p="procs.' + i + '.pr" value="' + esc(p.pr) + '" aria-label="' + esc(p.id) + ' priority">' +
+        '<button type="button" class="x" data-del="' + i + '" aria-label="Remove ' + esc(p.id) + '">×</button>';
+    });
+    h += '</div>';
+    if (!S.procs.length) h += '<div class="hint">No processes yet.</div>';
+    if (S.procs.length < 10) h += '<button type="button" class="btn add" data-act="add">+ Add process</button>';
+    return h;
+  }
+  if (a === 'mem') {
+    return '<div class="stack"><label class="fld"><span>Free blocks (KB), in address order</span><input type="text" inputmode="numeric" data-p="mem.blocks" value="' + esc(S.mem.blocks) + '"></label>' +
+      '<label class="fld"><span>Process sizes (KB), in arrival order</span><input type="text" inputmode="numeric" data-p="mem.sizes" value="' + esc(S.mem.sizes) + '"></label></div>' +
+      '<div class="hint">Separate numbers with spaces or commas. A hole shrinks as processes are placed in it.</div>';
+  }
+  if (a === 'page') {
+    return '<label class="fld"><span>Reference string (page numbers)</span><input type="text" inputmode="numeric" data-p="page.refs" value="' + esc(S.page.refs) + '"></label><div class="hint">Separate numbers with spaces or commas.</div>';
+  }
+  if (a === 'disk') {
+    return '<label class="fld"><span>Request queue (cylinders)</span><input type="text" inputmode="numeric" data-p="disk.queue" value="' + esc(S.disk.queue) + '"></label><div class="hint">Separate numbers with spaces or commas.</div>';
+  }
+  const { n, m } = S.bank;
+  const names = RN.slice(0, m);
+  const cols = '34px repeat(' + (m * 2) + ', minmax(0, 1fr))';
+  let h = '<div class="bkin" style="grid-template-columns:' + cols + '"><div></div><div class="ph" style="grid-column:span ' + m + '">Allocation</div><div class="ph" style="grid-column:span ' + m + '">Max</div><div></div>' +
+    names.map(x => '<div class="ph">' + x + '</div>').join('') + names.map(x => '<div class="ph">' + x + '</div>').join('');
+  for (let i = 0; i < n; i++) {
+    h += '<div class="pid" style="color:' + col(i).c + '">P' + i + '</div>';
+    for (let j = 0; j < m; j++) h += '<input type="number" min="0" data-p="bank.alloc.' + i + '.' + j + '" value="' + esc(S.bank.alloc[i][j]) + '" aria-label="P' + i + ' allocation ' + names[j] + '">';
+    for (let j = 0; j < m; j++) h += '<input type="number" min="0" data-p="bank.max.' + i + '.' + j + '" value="' + esc(S.bank.max[i][j]) + '" aria-label="P' + i + ' max ' + names[j] + '">';
+  }
+  h += '</div>';
+  h += '<div class="lab" style="margin-top:14px">Available</div><div class="bkin" style="grid-template-columns:repeat(' + m + ', minmax(0, 1fr))">' +
+    names.map(x => '<div class="ph">' + x + '</div>').join('') +
+    names.map((x, j) => '<input type="number" min="0" data-p="bank.avail.' + j + '" value="' + esc(S.bank.avail[j]) + '" aria-label="Available ' + x + '">').join('') + '</div>';
+  if (S.algo.bank === 'request') {
+    h += '<div class="lab" style="margin-top:14px">Request</div><div class="row2" style="margin-bottom:8px"><label class="fld"><span>From process</span><select data-p="bank.rp">' +
+      Array.from({ length: n }, (_, i) => '<option value="' + i + '"' + (+S.bank.rp === i ? ' selected' : '') + '>P' + i + '</option>').join('') + '</select></label></div>' +
+      '<div class="bkin" style="grid-template-columns:repeat(' + m + ', minmax(0, 1fr))">' + names.map(x => '<div class="ph">' + x + '</div>').join('') +
+      names.map((x, j) => '<input type="number" min="0" data-p="bank.req.' + j + '" value="' + esc(S.bank.req[j]) + '" aria-label="Request ' + x + '">').join('') + '</div>';
+  }
+  return h;
+}
+
+function renderSide() {
+  const side = $('#side'), keep = side.scrollTop;
+  const a = S.area, meta = ALG[a];
+  side.innerHTML =
+    '<div class="brand"><i></i><i></i><i></i><span>OS Lab</span></div>' +
+    '<div class="grp"><div class="lab">Topic</div><nav class="areas">' +
+      AREAS.map(x => '<button type="button" data-area="' + x.id + '" class="' + (x.id === a ? 'on' : '') + '">' + x.name + '</button>').join('') + '</nav></div>' +
+    '<div class="grp"><div class="lab">Algorithm</div><div class="chips">' +
+      meta.map(x => '<button type="button" class="chip' + (x.id === S.algo[a] ? ' on' : '') + '" data-algo="' + x.id + '">' + x.chip + '</button>').join('') + '</div></div>' +
+    paramsHTML() +
+    '<div class="grp"><div class="lab">Input</div>' + inputsHTML() + '</div>' +
+    '<div class="actions"><button type="button" class="btn primary" id="btnRun">Run simulation</button>' +
+    '<button type="button" class="btn" id="btnRand">Randomize</button><button type="button" class="btn" id="btnClear">Clear</button></div>';
+  side.scrollTop = keep;
+}
+
+function bindSide() {
+  const side = $('#side');
+  side.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.area) { S.area = t.dataset.area; renderSide(); run(); }
+    else if (t.dataset.algo) { S.algo[S.area] = t.dataset.algo; renderSide(); run(); }
+    else if (t.id === 'btnRun') run();
+    else if (t.id === 'btnRand') { RANDOM[S.area](); renderSide(); run(); }
+    else if (t.id === 'btnClear') { CLEAR[S.area](); renderSide(); run(); }
+    else if (t.dataset.act === 'add') {
+      S.procs.push({ id: 'P' + (S.procs.length + 1), at: rnd(0, 6), bt: rnd(2, 8), pr: rnd(1, 5) });
+      renderSide();
+    } else if (t.dataset.del !== undefined) {
+      S.procs.splice(+t.dataset.del, 1);
+      S.procs.forEach((p, i) => { p.id = 'P' + (i + 1); });
+      renderSide();
+    }
+  });
+  side.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.dim) {
+      S.bank[t.dataset.dim] = +t.value; bankResize(); renderSide(); run();
+    } else if (t.dataset.p) {
+      setPath(S, t.dataset.p, t.type === 'checkbox' ? t.checked : t.value);
+    }
+  });
+}
+
+/* ---------- animation engine ---------- */
+const E = { t: 0, max: 0, paused: false, speed: 0.7, view: null, last: 0, lastT: -1, busy: 0, info: null, dirty: true };
+
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const t0 = performance.now();
+  const dt = Math.min(0.25, (ts - E.last) / 1000);
+  E.last = ts;
+  if (E.view) {
+    if (!E.paused && E.t < E.max) E.t = Math.min(E.max, E.t + dt * E.speed);
+    if (E.dirty || E.t !== E.lastT) { E.view.render(E.t); E.lastT = E.t; E.dirty = false; }
+  }
+  E.busy += performance.now() - t0;
+}
+function setStatus(k, v) { $('#stK').textContent = k; $('#stV').textContent = v; }
+const tile = (l, v, s) => '<div class="tile"><div class="tl">' + l + '</div><div class="tv">' + v + '</div>' + (s ? '<div class="ts">' + s + '</div>' : '') + '</div>';
+const tfl = (k) => Math.min(Infinity, Math.floor(k + 1e-9));
+
+function run() {
+  const err = $('#err');
+  err.hidden = true;
+  const area = AREAS.find(x => x.id === S.area), meta = ALG[S.area].find(x => x.id === S.algo[S.area]);
+  $('#h1').textContent = area.name;
+  $('#h1sub').textContent = meta.name;
+  let sess;
+  try { sess = BUILD[S.area](); }
+  catch (e) {
+    err.textContent = e.message; err.hidden = false;
+    E.view = null; E.info = null;
+    $('#cap').textContent = meta.cap;
+    $('#plot').innerHTML = '<div class="empty">Nothing to simulate yet. Fix the input, or press Randomize.</div>';
+    setStatus('', ''); $('#foot').textContent = ''; $('#results').innerHTML = '';
+    $('#explain').innerHTML = '<h3>' + esc(meta.name) + '</h3><p>' + meta.desc + '</p>';
+    return;
+  }
+  $('#cap').textContent = sess.cap;
+  $('#foot').textContent = sess.foot;
+  $('#explain').innerHTML = '<h3>' + esc(meta.name) + '</h3><p>' + meta.desc + '</p>' + (sess.formula ? '<p class="fm">' + sess.formula + '</p>' : '');
+  E.view = sess; E.t = 0; E.max = sess.max; E.lastT = -1; E.dirty = true;
+  E.paused = $('#pause').checked;
+  $('#results').innerHTML = '';
+  sess.mount($('#plot'));
+}
+
+/* ---------- CPU view ---------- */
+function buildCPU() {
+  const algo = S.algo.cpu, meta = ALG.cpu.find(x => x.id === algo);
+  if (!S.procs.length) throw new Error('Add at least one process, or press Randomize.');
+  const isPr = algo.startsWith('prio');
+  const procs = S.procs.map(p => ({
+    id: p.id, at: int(p.at, p.id + ' arrival', 0), bt: int(p.bt, p.id + ' burst', 1),
+    pr: isPr ? int(p.pr, p.id + ' priority', 0) : (Number(p.pr) || 0)
+  }));
+  const q = algo === 'rr' ? int(S.quantum, 'Time quantum', 1) : (Number(S.quantum) > 0 ? Math.floor(Number(S.quantum)) : 2);
+  const span = Math.max(...procs.map(p => p.at)) + procs.reduce((a, p) => a + p.bt, 0);
+  if (span > 300) throw new Error('This run is longer than 300 time units, which is too long to draw. Use smaller numbers.');
+  const sim = simulateCPU(procs, algo, q);
+  const cmp = ALG.cpu.map(a => { const s = simulateCPU(procs, a.id, q); return { id: a.id, name: a.chip, wt: s.avgWT, tat: s.avgTAT }; });
+  const best = Math.min(...cmp.map(c => c.wt));
+  const T = sim.total, n = procs.length;
+  const cap = algo === 'rr' ? 'Round Robin · Q = ' + q : meta.cap;
+
+  const v = {
+    cap, max: T, w: 0, lastTick: -1,
+    foot: 'The real run from this page\'s scheduler, not a drawing.',
+    formula: 'Turnaround = completion − arrival · Waiting = turnaround − burst · Response = first run − arrival',
+    mount(host) {
+      const W = Math.max(520, host.clientWidth || 640);
+      const L = 26, R = 26, pw = W - L - R, u = pw / Math.max(T, 1);
+      const barY = 16, barH = 66, axisY = barY + barH + 24, H = axisY + 36;
+      let lab = Math.ceil(42 / u);
+      lab = [1, 2, 5, 10, 20, 50, 100].find(x => x >= lab) || 100;
+      let g = '';
+      for (let x = 0; x <= T; x++) { if (u < 7 && x % lab) continue; g += '<line class="g" x1="' + (L + x * u) + '" y1="4" x2="' + (L + x * u) + '" y2="' + axisY + '"/>'; }
+      for (let y = 4; y <= axisY; y += 16) g += '<line class="g" x1="' + L + '" y1="' + y + '" x2="' + (L + pw) + '" y2="' + y + '"/>';
+      let b = '';
+      sim.slices.forEach(s => {
+        const x = L + s.s * u + 1, w = (s.e - s.s) * u - 2;
+        if (s.idx < 0) {
+          b += '<rect class="idle" x="' + x + '" y="' + barY + '" width="' + w + '" height="' + barH + '" rx="3"/>';
+          if (w > 40) b += '<text class="idl" x="' + (x + w / 2) + '" y="' + (barY + barH / 2 + 4) + '" text-anchor="middle">idle</text>';
+          return;
+        }
+        const c = col(s.idx), id = procs[s.idx].id, cw = id.length * 10 + 16;
+        b += '<rect x="' + x + '" y="' + barY + '" width="' + w + '" height="' + barH + '" rx="3" fill="url(#hp' + (s.idx % 8) + ')" stroke="' + c.c + '" stroke-width="2"/>';
+        if (w >= cw + 6) b += '<rect x="' + (x + w / 2 - cw / 2) + '" y="' + (barY + barH / 2 - 13) + '" width="' + cw + '" height="26" rx="5" fill="' + c.l + '"/><text class="chip" x="' + (x + w / 2) + '" y="' + (barY + barH / 2 + 5) + '" text-anchor="middle">' + esc(id) + '</text>';
+        else if (w >= id.length * 7 + 4) b += '<text class="chip2" x="' + (x + w / 2) + '" y="' + (barY + barH / 2 + 4) + '" text-anchor="middle" fill="' + c.l + '">' + esc(id) + '</text>';
+      });
+      let a = '<line class="ax" x1="' + L + '" y1="' + axisY + '" x2="' + (L + pw) + '" y2="' + axisY + '"/>';
+      for (let x = 0; x <= T; x++) {
+        const major = x % lab === 0;
+        if (!major && u < 6) continue;
+        a += '<line class="ax" x1="' + (L + x * u) + '" y1="' + axisY + '" x2="' + (L + x * u) + '" y2="' + (axisY + (major ? 8 : 4)) + '"/>';
+        if (major) a += '<text class="tk" x="' + (L + x * u) + '" y="' + (axisY + 26) + '" text-anchor="middle">' + x + '</text>';
+      }
+      host.innerHTML = '<svg class="gantt" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gantt chart of the schedule">' +
+        '<defs><clipPath id="gclip"><rect id="gclipr" x="0" y="0" width="0" height="' + H + '"/></clipPath></defs>' +
+        '<rect class="gbg" x="' + L + '" y="4" width="' + pw + '" height="' + (axisY - 4) + '"/>' + g +
+        '<g clip-path="url(#gclip)">' + b + '</g>' + a +
+        '<line id="gcur" class="cur" x1="' + L + '" x2="' + L + '" y1="2" y2="' + (axisY + 1) + '"/></svg>';
+      this.clip = $('#gclipr', host); this.cur = $('#gcur', host);
+      this.u = u; this.L = L; this.w = host.clientWidth; this.lastTick = -1;
+    },
+    render(t) {
+      const x = this.L + t * this.u;
+      this.clip.setAttribute('width', x);
+      this.cur.setAttribute('x1', x); this.cur.setAttribute('x2', x);
+      const k = Math.min(T, tfl(t));
+      if (k === this.lastTick) return;
+      this.lastTick = k;
+      setStatus('t = ' + k, k < T ? sim.ticks[k].text : 'All processes finished');
+      const rows = sim.rows.map((r, i) => {
+        const d = r.ct <= k, st = r.start !== null && r.start <= k;
+        return '<tr><td><span class="dot" style="background:' + col(i).c + '"></span>' + esc(r.id) + '</td><td>' + r.at + '</td><td>' + r.bt + '</td>' +
+          (isPr ? '<td>' + r.pr + '</td>' : '') +
+          '<td' + (d ? '' : ' class="dim"') + '>' + (d ? r.ct : '–') + '</td><td' + (d ? '' : ' class="dim"') + '>' + (d ? r.tat : '–') + '</td><td' + (d ? '' : ' class="dim"') + '>' + (d ? r.wt : '–') + '</td><td' + (st ? '' : ' class="dim"') + '>' + (st ? r.rt : '–') + '</td></tr>';
+      }).join('');
+      const fin = k >= T;
+      const stats = '<div class="tiles">' + tile('Avg waiting', fin ? num(sim.avgWT) : '–') + tile('Avg turnaround', fin ? num(sim.avgTAT) : '–') +
+        tile('Avg response', fin ? num(sim.avgRT) : '–') + tile('CPU utilization', fin ? num(sim.util) + '%' : '–') +
+        tile('Throughput', fin ? num(sim.throughput) : '–', 'processes per time unit') + '</div>';
+      const cmpRows = cmp.filter(c => isPr || !c.id.startsWith('prio')).map(c =>
+        '<tr class="' + (c.id === algo ? 'cur' : '') + '"><td>' + c.name + (c.wt === best ? '<span class="badge">lowest waiting</span>' : '') + '</td><td>' + num(c.wt) + '</td><td>' + num(c.tat) + '</td></tr>').join('');
+      $('#results').innerHTML = '<div class="resh"><div class="cap">Results</div></div>' + stats +
+        '<div class="tablewrap"><table class="t"><thead><tr><th>Process</th><th>Arrival</th><th>Burst</th>' + (isPr ? '<th>Priority</th>' : '') + '<th>Completion</th><th>Turnaround</th><th>Waiting</th><th>Response</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="sub">Same input, every algorithm' + (algo === 'rr' ? ' (quantum ' + q + ')' : '') + '</div>' +
+        '<div class="tablewrap"><table class="t"><thead><tr><th>Algorithm</th><th>Avg waiting</th><th>Avg turnaround</th></tr></thead><tbody>' + cmpRows + '</tbody></table></div>';
+      const procsInfo = sim.rows.map((r, i) => {
+        let used = 0;
+        sim.slices.forEach(s => { if (s.idx === i) used += clamp(k, s.s, s.e) - s.s; });
+        const running = k < T && sim.ticks[k].running === i;
+        const state = r.ct <= k ? 'done' : running ? 'running' : r.at <= k ? 'ready' : 'new';
+        return { id: r.id, state, rem: r.bt - used, color: col(i).c };
+      });
+      E.info = { line: meta.name + ' · t = ' + k + ' of ' + T, procs: procsInfo };
+    }
+  };
+  return v;
+}
+
+/* ---------- memory view ---------- */
+function buildMem() {
+  const algo = S.algo.mem;
+  const blocks = list(S.mem.blocks, 'Free blocks', 1), sizes = list(S.mem.sizes, 'Process sizes', 1);
+  if (blocks.length > 10) throw new Error('Use at most 10 free blocks.');
+  if (sizes.length > 12) throw new Error('Use at most 12 processes.');
+  const sim = simulateMem(blocks, sizes, algo);
+  const cmp = ALG.mem.map(a => { const s = simulateMem(blocks, sizes, a.id); return { id: a.id, name: a.chip, placed: s.placed, free: s.totalFree, largest: s.largest }; });
+  const meta = ALG.mem.find(x => x.id === algo);
+  const n = sizes.length, maxB = Math.max(...blocks);
+  const why = st => {
+    if (st.block < 0) return 'No hole is large enough (the largest free hole is ' + Math.max(...st.rem.map((r, i) => r)) + ' KB).';
+    const h = st.holeBefore;
+    if (algo === 'first') return 'Block ' + (st.block + 1) + ' is the first hole that fits (' + h + ' KB).';
+    if (algo === 'best') return 'Block ' + (st.block + 1) + ' is the tightest fit (' + h + ' KB, ' + (h - st.size) + ' KB left over).';
+    return 'Block ' + (st.block + 1) + ' is the largest hole (' + h + ' KB).';
+  };
+  return {
+    cap: meta.cap, max: Math.max(0, n - 1), k: -1,
+    foot: 'Each placement below is computed by the allocator on your input.',
+    mount(host) {
+      host.innerHTML = '<div class="mem"><div class="mq" id="mq"></div><div id="mrows" class="mem"></div></div>';
+      this.k = -1;
+    },
+    render(t) {
+      const k = Math.min(n - 1, tfl(t));
+      if (k === this.k) return;
+      this.k = k;
+      const st = sim.steps[k];
+      $('#mq').innerHTML = sim.steps.map((s, i) => {
+        const cls = i > k ? '' : s.block >= 0 ? 'done' : 'fail';
+        return '<span class="pchip ' + cls + (i === k ? ' now' : '') + '" style="border-color:' + col(i).c + '">P' + (i + 1) + '<small>' + s.size + ' KB</small></span>';
+      }).join('');
+      $('#mrows').innerHTML = blocks.map((b, i) => {
+        const segs = st.alloc[i].map(a => '<div class="mseg" style="flex:' + a.size + ' 1 0px;' + hatch(a.pi) + '">P' + (a.pi + 1) + '<small>' + a.size + '</small></div>').join('');
+        const free = st.rem[i] > 0 ? '<div class="mfree" style="flex:' + st.rem[i] + ' 1 0px">' + st.rem[i] + ' free</div>' : '';
+        return '<div class="mrow' + (st.block === i ? ' cur' : '') + '"><div class="mlab">Block ' + (i + 1) + '<span>' + b + ' KB</span></div><div class="mtrack"><div class="mbar" style="width:' + (b / maxB * 100) + '%">' + segs + free + '</div></div></div>';
+      }).join('');
+      setStatus('step ' + (k + 1) + '/' + n, 'P' + (k + 1) + ' (' + st.size + ' KB)' + (st.block >= 0 ? ' → Block ' + (st.block + 1) : ' cannot be placed') + '. ' + why(st));
+      const fin = k >= n - 1;
+      const rows = sim.steps.slice(0, k + 1).map(s =>
+        '<tr><td><span class="dot" style="background:' + col(s.pi).c + '"></span>P' + (s.pi + 1) + '</td><td>' + s.size + '</td><td>' + (s.block >= 0 ? 'Block ' + (s.block + 1) : 'not placed') + '</td><td>' + (s.holeBefore !== null ? s.holeBefore : '–') + '</td><td>' + (s.holeAfter !== null ? s.holeAfter : '–') + '</td></tr>').join('');
+      const cmpRows = cmp.map(c => '<tr class="' + (c.id === algo ? 'cur' : '') + '"><td>' + c.name + '</td><td>' + c.placed + ' of ' + n + '</td><td>' + c.free + ' KB</td><td>' + c.largest + ' KB</td></tr>').join('');
+      $('#results').innerHTML = '<div class="resh"><div class="cap">Results</div></div><div class="tiles">' +
+        tile('Placed', st.rem ? sim.steps.slice(0, k + 1).filter(s => s.block >= 0).length + ' of ' + n : '–') +
+        tile('Free memory', st.rem.reduce((a, b) => a + b, 0) + ' KB') + tile('Largest free hole', Math.max(...st.rem) + ' KB', fin && sim.placed < n ? 'too small for the waiting process' : '') + '</div>' +
+        '<div class="tablewrap"><table class="t"><thead><tr><th>Process</th><th>Size (KB)</th><th>Placed in</th><th>Hole before</th><th>Hole after</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="sub">Same input, every algorithm</div><div class="tablewrap"><table class="t"><thead><tr><th>Algorithm</th><th>Processes placed</th><th>Free after</th><th>Largest hole after</th></tr></thead><tbody>' + cmpRows + '</tbody></table></div>';
+      E.info = { line: meta.name + ' · step ' + (k + 1) + ' of ' + n };
+    }
+  };
+}
+
+/* ---------- page replacement view ---------- */
+function buildPage() {
+  const algo = S.algo.page;
+  const refs = list(S.page.refs, 'Reference string', 0);
+  const F = int(S.page.frames, 'Number of frames', 1);
+  if (F > 8) throw new Error('Use at most 8 frames.');
+  if (refs.length > 40) throw new Error('Use at most 40 page references.');
+  const sim = simulatePage(refs, F, algo);
+  const cmp = ALG.page.map(a => ({ id: a.id, name: a.chip, faults: simulatePage(refs, F, a.id).faults }));
+  const meta = ALG.page.find(x => x.id === algo);
+  const n = refs.length;
+  return {
+    cap: meta.cap + ' · ' + F + ' frames', max: Math.max(0, n - 1), k: -1,
+    foot: 'Orange cells mark the frame that was loaded on a fault.',
+    mount(host) {
+      this.host = host;
+      let h = '<div class="pg" style="grid-template-columns:76px repeat(' + n + ', 38px)"><div class="lc">Ref</div>';
+      sim.cols.forEach((c, j) => { h += '<div class="c ref" data-j="' + j + '">' + c.page + '</div>'; });
+      for (let r = 0; r < F; r++) {
+        h += '<div class="lc">Frame ' + (r + 1) + '</div>';
+        sim.cols.forEach((c, j) => {
+          const val = c.frames[r];
+          h += '<div class="c fr' + (!c.hit && c.slot === r ? ' ld' : '') + '" data-j="' + j + '">' + (val === null ? '' : val) + '</div>';
+        });
+      }
+      h += '<div class="lc">Result</div>';
+      sim.cols.forEach((c, j) => { h += '<div class="c rs ' + (c.hit ? 'h' : 'f') + '" data-j="' + j + '">' + (c.hit ? 'hit' : 'fault') + '</div>'; });
+      host.innerHTML = h + '</div>';
+      this.cells = Array.from(host.querySelectorAll('.c'));
+      this.k = -1;
+    },
+    render(t) {
+      const k = Math.min(n - 1, tfl(t));
+      if (k === this.k) return;
+      this.k = k;
+      this.cells.forEach(c => {
+        const j = +c.dataset.j;
+        c.classList.toggle('on', j <= k);
+        c.classList.toggle('cur', j === k);
+      });
+      const host = this.host, need = 76 + (k + 1) * 42;
+      if (need > host.clientWidth + host.scrollLeft) host.scrollLeft = need - host.clientWidth + 8;
+      if (k === 0) host.scrollLeft = 0;
+      const c = sim.cols[k];
+      setStatus('ref ' + (k + 1) + '/' + n, 'page ' + c.page + ': ' + (c.hit ? 'hit, already in memory' : 'fault, ' + (c.victim === null ? 'loaded into a free frame' : 'replaced page ' + c.victim + ' (' + c.why + ')')));
+      const faults = sim.cols.slice(0, k + 1).filter(x => !x.hit).length, hits = k + 1 - faults;
+      const cmpRows = cmp.map(x => '<tr class="' + (x.id === algo ? 'cur' : '') + '"><td>' + x.name + '</td><td>' + x.faults + '</td><td>' + num((n - x.faults) / n * 100) + '%</td></tr>').join('');
+      $('#results').innerHTML = '<div class="resh"><div class="cap">Results</div></div><div class="tiles">' +
+        tile('Page faults', faults, k < n - 1 ? 'so far' : 'total') + tile('Hits', hits) + tile('Hit ratio', num(hits / (k + 1) * 100) + '%') + tile('Fault rate', num(faults / (k + 1) * 100) + '%') + '</div>' +
+        '<div class="sub">Same input, every algorithm</div><div class="tablewrap"><table class="t"><thead><tr><th>Algorithm</th><th>Faults</th><th>Hit ratio</th></tr></thead><tbody>' + cmpRows + '</tbody></table></div>';
+      E.info = { line: meta.name + ' · reference ' + (k + 1) + ' of ' + n };
+    }
+  };
+}
+
+/* ---------- disk view ---------- */
+function buildDisk() {
+  const algo = S.algo.disk;
+  const size = int(S.disk.size, 'Number of cylinders', 2);
+  const head = int(S.disk.head, 'Head position', 0);
+  const req = list(S.disk.queue, 'Request queue', 0);
+  if (head >= size) throw new Error('Head position must be below ' + size + '.');
+  if (req.length > 24) throw new Error('Use at most 24 requests.');
+  req.forEach(r => { if (r >= size) throw new Error('Request ' + r + ' is outside the disk (cylinders 0 to ' + (size - 1) + ').'); });
+  const dir = S.disk.dir, jump = !!S.disk.jump;
+  const sim = simulateDisk(req, head, size, dir, algo, jump);
+  const cmp = ALG.disk.map(a => ({ id: a.id, name: a.chip, total: simulateDisk(req, head, size, dir, a.id, jump).total }));
+  const meta = ALG.disk.find(x => x.id === algo);
+  const best = Math.min(...cmp.map(c => c.total));
+  const N = sim.segs.length, hasDir = ['scan', 'cscan', 'look', 'clook'].includes(algo);
+  const cumul = k => sim.segs.slice(0, k).reduce((a, s) => a + (!s.jump || jump ? s.len : 0), 0);
+  return {
+    cap: meta.cap + (hasDir ? ' · ' + (dir === 'up' ? 'toward higher' : 'toward lower') : ''), max: N, lastTick: -1,
+    foot: 'Dashed grey lines are the return jump' + (jump ? ' (counted in the total).' : ' (not counted in the total).'),
+    mount(host) {
+      const W = Math.max(520, host.clientWidth || 640);
+      const L = 34, R = 34, pw = W - L - R, mx = sim.max;
+      const X = p => L + p / mx * pw;
+      const rowH = clamp(Math.floor(380 / sim.pts.length), 22, 34);
+      const Y = i => 52 + i * rowH;
+      const H = Y(sim.pts.length - 1) + 30;
+      let step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => s / mx * pw >= 56) || 5000;
+      let g = '<line class="ax" x1="' + L + '" y1="30" x2="' + (L + pw) + '" y2="30"/>';
+      const ticks = [];
+      for (let p = 0; p <= mx; p += step) ticks.push(p);
+      if (ticks[ticks.length - 1] !== mx && (mx - ticks[ticks.length - 1]) / mx * pw >= 40) ticks.push(mx);
+      ticks.forEach(p => { g += '<line class="g" x1="' + X(p) + '" y1="30" x2="' + X(p) + '" y2="' + (H - 10) + '"/><line class="ax" x1="' + X(p) + '" y1="30" x2="' + X(p) + '" y2="24"/><text class="tk" x="' + X(p) + '" y="16" text-anchor="middle">' + p + '</text>'; });
+      let s = '', nd = '';
+      sim.segs.forEach((sg, i) => {
+        s += '<line class="seg' + (sg.jump ? ' j' : '') + '" id="sg' + i + '" x1="' + X(sg.from) + '" y1="' + Y(i) + '" x2="' + X(sg.from) + '" y2="' + Y(i) + '" style="opacity:0"/>';
+      });
+      sim.pts.forEach((p, i) => {
+        const x = X(p.pos), y = Y(i), right = x > W - 70;
+        nd += '<g id="nd' + i + '" style="opacity:' + (i === 0 ? 1 : 0) + '"><circle class="nd' + (p.svc || i === 0 ? '' : ' e') + '" cx="' + x + '" cy="' + y + '" r="5"/><text class="nl" x="' + (right ? x - 10 : x + 10) + '" y="' + (y + 4) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + (i === 0 ? 'head ' : '') + p.pos + '</text></g>';
+      });
+      host.innerHTML = '<svg class="dsk" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Head movement across cylinders">' + g + s + nd +
+        '<circle id="hd" class="head" cx="' + X(head) + '" cy="' + Y(0) + '" r="7"/></svg>';
+      this.X = X; this.Y = Y; this.host = host; this.w = host.clientWidth; this.lastTick = -1;
+      this.sg = sim.segs.map((_, i) => $('#sg' + i, host));
+      this.nd = sim.pts.map((_, i) => $('#nd' + i, host));
+      this.hd = $('#hd', host);
+    },
+    render(t) {
+      const X = this.X, Y = this.Y;
+      sim.segs.forEach((sg, i) => {
+        const p = clamp(t - i, 0, 1), el = this.sg[i];
+        el.style.opacity = p > 0 ? 1 : 0;
+        el.setAttribute('x2', X(sg.from) + (X(sg.to) - X(sg.from)) * p);
+        el.setAttribute('y2', Y(i) + (Y(i + 1) - Y(i)) * p);
+        this.nd[i + 1].style.opacity = t >= i + 1 ? 1 : 0;
+      });
+      const k = Math.min(N, tfl(t)), seg = Math.min(N - 1, k), p = k >= N ? 1 : clamp(t - k, 0, 1);
+      if (N > 0) {
+        const sg = sim.segs[seg];
+        this.hd.setAttribute('cx', X(sg.from) + (X(sg.to) - X(sg.from)) * p);
+        this.hd.setAttribute('cy', Y(seg) + (Y(seg + 1) - Y(seg)) * p);
+      }
+      if (k === this.lastTick) return;
+      this.lastTick = k;
+      const so = cumul(k);
+      if (k === 0) setStatus('move 0/' + N, 'Head starts at cylinder ' + head + '.');
+      else {
+        const sg = sim.segs[k - 1];
+        setStatus('move ' + k + '/' + N, sg.from + ' → ' + sg.to + (sg.jump ? ' (return jump' + (jump ? '' : ', not counted') + ')' : ' (' + sg.len + ' cylinders)') + ' · total so far ' + so + (k === N ? ' · done' : ''));
+      }
+      const rows = sim.segs.slice(0, k).map((sg, i) => '<tr><td>' + (i + 1) + '</td><td>' + sg.from + '</td><td>' + sg.to + '</td><td>' + (sg.jump && !jump ? '<span class="dim">' + sg.len + ' (jump)</span>' : sg.len + (sg.jump ? ' (jump)' : '')) + '</td></tr>').join('');
+      const cmpRows = cmp.map(c => '<tr class="' + (c.id === algo ? 'cur' : '') + '"><td>' + c.name + (c.total === best ? '<span class="badge">shortest</span>' : '') + '</td><td>' + c.total + '</td></tr>').join('');
+      $('#results').innerHTML = '<div class="resh"><div class="cap">Results</div></div><div class="tiles">' +
+        tile('Total seek', so, k < N ? 'so far' : 'cylinders moved') + tile('Requests', req.length) + tile('Average per request', k >= N ? num(so / req.length) : '–') + '</div>' +
+        '<div class="tablewrap"><table class="t"><thead><tr><th>Move</th><th>From</th><th>To</th><th>Distance</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="sub">Same input, every algorithm</div><div class="tablewrap"><table class="t"><thead><tr><th>Algorithm</th><th>Total seek</th></tr></thead><tbody>' + cmpRows + '</tbody></table></div>';
+      E.info = { line: meta.name + ' · move ' + k + ' of ' + N };
+    }
+  };
+}
+
+/* ---------- Banker's view ---------- */
+function buildBank() {
+  const { n, m } = S.bank, mode = S.algo.bank, names = RN.slice(0, m);
+  const meta = ALG.bank.find(x => x.id === mode);
+  const alloc = S.bank.alloc.map((r, i) => r.map((v, j) => int(v, 'Allocation of P' + i + ' ' + names[j], 0)));
+  const max = S.bank.max.map((r, i) => r.map((v, j) => int(v, 'Max of P' + i + ' ' + names[j], 0)));
+  const avail = S.bank.avail.map((v, j) => int(v, 'Available ' + names[j], 0));
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++)
+    if (alloc[i][j] > max[i][j]) throw new Error('P' + i + ': allocation of ' + names[j] + ' is larger than its maximum claim.');
+  let state = { alloc, avail }, safety, rq = null;
+  if (mode === 'request') {
+    const pi = int(S.bank.rp, 'Process', 0);
+    if (pi >= n) throw new Error('Choose a process from the list.');
+    const req = S.bank.req.map((v, j) => int(v, 'Request ' + names[j], 0));
+    rq = bankerRequest(alloc, max, avail, pi, req);
+    rq.pi = pi; rq.req = req;
+    if (rq.tentative) state = rq.tentative;
+    safety = rq.safety;
+  } else safety = bankerSafety(alloc, max, avail);
+  const need = max.map((r, i) => r.map((v, j) => v - state.alloc[i][j]));
+  const steps = safety ? safety.steps : [];
+  const last = Math.max(0, steps.length - 1);
+  const pidChip = i => '<span class="pchip" style="border-color:' + col(i).c + '">P' + i + '</span>';
+  const grpHead = (label, first) => '<th colspan="' + m + '"' + (first ? '' : ' class="gap"') + '>' + label + '</th>';
+  const sub = () => names.map((x, j) => '<th' + (j === 0 ? ' class="gap"' : '') + '>' + x + '</th>').join('');
+  const cells = (row, j0) => row.map((v, j) => '<td' + (j === 0 ? ' class="gap"' : '') + '>' + v + '</td>').join('');
+  const verdictHTML = () => {
+    if (mode === 'request') return '<div class="verdict ' + (rq.granted ? 'good' : 'bad') + '">' + esc(rq.verdict) + '</div>';
+    return safety.safe
+      ? '<div class="verdict good">Safe state. Safe sequence: ' + safety.seq.map(i => 'P' + i).join(' → ') + '</div>'
+      : '<div class="verdict bad">Unsafe state. ' + safety.fin.map((f, i) => f ? null : 'P' + i).filter(Boolean).join(', ') + ' can never finish, so deadlock is possible.</div>';
+  };
+  return {
+    cap: meta.cap, max: steps.length ? last : 0, k: -1,
+    foot: 'Every check below is run by the Banker\'s algorithm on your matrices.',
+    mount(host) {
+      let pre = '';
+      if (rq) {
+        pre = '<div><div class="lab">Request</div><div style="font:600 14px var(--font-mono);margin-bottom:8px">P' + rq.pi + ' asks for ' + vec(rq.req) + '</div><div class="checks">' +
+          rq.checks.map(c => '<div class="' + (c.ok ? 'ok' : 'no') + '">' + esc(c.text) + '</div>').join('') + '</div>' +
+          (rq.tentative ? '<div class="hint">The table shows the state after pretending to grant the request.</div>' : '') + '</div>';
+      }
+      const rows = need.map((r, i) => '<tr id="bkr' + i + '"><td class="pid" style="color:' + col(i).c + '">P' + i + '</td>' + cells(state.alloc[i]) + cells(max[i]) + cells(r) + '</tr>').join('');
+      host.innerHTML = '<div class="bk">' + pre +
+        '<div class="tablewrap"><table><thead><tr><th rowspan="2" style="text-align:left">Process</th>' + grpHead('Allocation', true) + grpHead('Max') + grpHead('Need') + '</tr><tr>' + names.map((x, j) => '<th>' + x + '</th>').join('') + sub() + sub() + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        (steps.length ? '<div class="work"><span class="l">Work</span><span class="vec" id="wk"></span></div><div class="log" id="blog"></div><div class="seq" id="bseq"></div>' : '') +
+        '<div id="bver"></div></div>';
+      this.k = -1;
+      if (!steps.length) $('#bver', host).innerHTML = verdictHTML();
+    },
+    render(t) {
+      const k = Math.min(last, tfl(t));
+      if (k === this.k) return;
+      this.k = k;
+      if (!steps.length) {
+        setStatus('', rq ? rq.verdict : '');
+        $('#results').innerHTML = '<div class="resh"><div class="cap">Results</div></div><div class="tiles">' + tile('Decision', 'Denied', 'no safety run needed') + '</div>';
+        E.info = { line: meta.name };
+        return;
+      }
+      const st = steps[k];
+      for (let i = 0; i < n; i++) {
+        const tr = $('#bkr' + i);
+        tr.className = (st.fin[i] ? 'fin ' : '') + (st.i === i ? 'try' + (st.ok ? '' : ' no') : '');
+      }
+      $('#wk').innerHTML = st.after.map((x, j) => '<b>' + names[j] + ' ' + x + '</b>').join('');
+      $('#blog').innerHTML = steps.slice(0, k + 1).map((s, idx) =>
+        '<div class="' + (s.ok ? 'ok' : 'no') + (idx === k ? ' last' : '') + '">P' + s.i + ': need ' + vec(safety.need[s.i]) + ' ≤ work ' + vec(s.before) + (s.ok ? ' → <b>can finish</b>, work becomes ' + vec(s.after) : '? no, it waits') + '</div>').join('');
+      const lg = $('#blog'); lg.scrollTop = lg.scrollHeight;
+      $('#bseq').innerHTML = '<span>Sequence so far</span>' + (st.seq.length ? st.seq.map(pidChip).join('<span>→</span>') : '<span>none yet</span>');
+      const fin = k >= last;
+      $('#bver').innerHTML = fin ? verdictHTML() : '';
+      setStatus('check ' + (k + 1) + '/' + steps.length, 'P' + st.i + (st.ok ? ' can finish and releases its resources.' : ' must wait, its need does not fit in work.'));
+      const dec = mode === 'request' ? (rq.granted ? 'Granted' : 'Denied') : (safety.safe ? 'Safe' : 'Unsafe');
+      $('#results').innerHTML = '<div class="resh"><div class="cap">Results</div></div><div class="tiles">' +
+        tile(mode === 'request' ? 'Decision' : 'State', fin ? dec : '…') +
+        tile('Safe sequence', fin && safety.safe ? safety.seq.map(i => 'P' + i).join(' ') : fin ? 'none' : '…') +
+        tile('Checks performed', k + 1, 'of ' + steps.length) + '</div>';
+      E.info = { line: meta.name + ' · check ' + (k + 1) + ' of ' + steps.length };
+    }
+  };
+}
+
+const BUILD = { cpu: buildCPU, mem: buildMem, page: buildPage, disk: buildDisk, bank: buildBank };
+
+/* ---------- task manager ---------- */
+const TM = {
+  open: false, timer: 0, last: 0, ema: null, hist: { cpu: [], ram: [], rom: [] },
+  mult: { cpu: 60, ram: 30, rom: 1000 }, rom: { usage: 0, quota: 0 },
+  defs: [
+    { id: 'cpu', name: 'CPU', color: '#f0a020', max: 200 },
+    { id: 'ram', name: 'RAM', color: '#3db89e', max: 200 },
+    { id: 'rom', name: 'ROM (storage)', color: '#e6cf48', max: 5000 }
+  ]
+};
+const mb = b => (b / 1048576 >= 1024 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(1) + ' MB');
+
+function tmBuild() {
+  $('#tmBody').innerHTML = '<div class="tm-run" id="tmRun"></div>' + TM.defs.map(d =>
+    '<div><div class="mt-top"><span class="mt-n">' + d.name + '</span><span class="mt-v" id="v-' + d.id + '">0.0%</span></div>' +
+    '<div class="bar"><i id="b-' + d.id + '" style="background:' + d.color + '"></i></div>' +
+    '<svg class="spark" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><polyline id="sp-' + d.id + '" stroke="' + d.color + '" points=""/></svg>' +
+    '<div class="mt-d" id="d-' + d.id + '"></div>' +
+    '<label class="mult">Multiplier<input type="range" min="1" max="' + d.max + '" value="' + TM.mult[d.id] + '" data-mult="' + d.id + '"><output id="o-' + d.id + '">×' + TM.mult[d.id] + '</output></label></div>').join('') +
+    '<div class="tm-procs" id="tmProcs"></div>';
+  $('#tmBody').addEventListener('input', e => {
+    const id = e.target.dataset.mult;
+    if (!id) return;
+    TM.mult[id] = +e.target.value;
+    $('#o-' + id).textContent = '×' + e.target.value;
+    tmSample(true);
+  });
+}
+function tmSample(again) {
+  const now = performance.now();
+  let raw = TM.rawCpu || 0;
+  if (!again) {
+    const el = Math.max(1, now - TM.last);
+    TM.last = now;
+    const lag = Math.max(0, el - 500);
+    const inst = (E.busy + lag) / el * 100;
+    E.busy = 0;
+    TM.ema = TM.ema === null ? inst : TM.ema * 0.6 + inst * 0.4;
+    raw = TM.rawCpu = TM.ema;
+  }
+  let ramRaw, ramD;
+  if (performance.memory) {
+    ramRaw = performance.memory.usedJSHeapSize / performance.memory.jsHeapSizeLimit * 100;
+    ramD = mb(performance.memory.usedJSHeapSize) + ' of ' + mb(performance.memory.jsHeapSizeLimit) + ' JS heap limit';
+  } else {
+    const est = document.getElementsByTagName('*').length * 1024, lim = (navigator.deviceMemory || 4) * 1073741824;
+    ramRaw = est / lim * 100;
+    ramD = 'estimated from page size (heap data not available in this browser)';
+  }
+  const romRaw = TM.rom.quota ? TM.rom.usage / TM.rom.quota * 100 : 0;
+  const romD = TM.rom.quota ? mb(TM.rom.usage) + ' of ' + mb(TM.rom.quota) + ' browser storage' : 'storage size not available in this browser';
+  const raws = { cpu: raw, ram: ramRaw, rom: romRaw };
+  const det = { cpu: 'this page\'s script load ' + raw.toFixed(2) + '%', ram: ramD, rom: romD };
+  TM.defs.forEach(d => {
+    const shown = clamp(raws[d.id] * TM.mult[d.id], 0, 100);
+    if (!again) { const h = TM.hist[d.id]; h.push(shown); if (h.length > 60) h.shift(); }
+    const h = TM.hist[d.id];
+    if (again && h.length) h[h.length - 1] = shown;
+    $('#v-' + d.id).textContent = shown.toFixed(1) + '%';
+    $('#b-' + d.id).style.width = shown + '%';
+    $('#d-' + d.id).textContent = det[d.id] + ' × ' + TM.mult[d.id];
+    $('#sp-' + d.id).setAttribute('points', h.map((v, i) => (i * 300 / 59).toFixed(1) + ',' + (32 - v / 100 * 30).toFixed(1)).join(' '));
+  });
+  const info = E.info;
+  $('#tmRun').textContent = info ? 'Running: ' + info.line : 'Simulator idle';
+  const pr = $('#tmProcs');
+  if (info && info.procs) {
+    pr.innerHTML = '<div class="lab">Simulated processes</div><table><thead><tr><th>PID</th><th>State</th><th>Left</th></tr></thead><tbody>' +
+      info.procs.map(p => '<tr><td style="color:' + p.color + ';font-weight:700">' + esc(p.id) + '</td><td class="st-' + p.state + '">' + p.state + '</td><td>' + p.rem + '</td></tr>').join('') + '</tbody></table>';
+  } else pr.innerHTML = '';
+}
+function tmStorage() {
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(e => { TM.rom = { usage: e.usage || 0, quota: e.quota || 0 }; }).catch(() => {});
+  }
+}
+function tmToggle(show) {
+  TM.open = show === undefined ? !TM.open : show;
+  $('#tm').hidden = !TM.open;
+  $('#tmBtn').setAttribute('aria-pressed', TM.open);
+  clearInterval(TM.timer); clearInterval(TM.storTimer);
+  if (TM.open) {
+    TM.last = performance.now(); E.busy = 0; tmStorage(); tmSample(false);
+    TM.timer = setInterval(tmSample, 500, false);
+    TM.storTimer = setInterval(tmStorage, 5000);
+  }
+}
+function tmDrag() {
+  const win = $('#tm'), bar = $('#tmH');
+  let sx, sy, ox, oy, on = false;
+  bar.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    const r = win.getBoundingClientRect();
+    win.style.left = r.left + 'px'; win.style.top = r.top + 'px'; win.style.right = 'auto'; win.style.bottom = 'auto';
+    sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; on = true;
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!on) return;
+    const w = win.offsetWidth, h = win.offsetHeight;
+    win.style.left = clamp(ox + e.clientX - sx, 0, innerWidth - w) + 'px';
+    win.style.top = clamp(oy + e.clientY - sy, 0, innerHeight - Math.min(h, 60)) + 'px';
+  });
+  const end = () => { on = false; };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  window.addEventListener('resize', () => {
+    if (win.style.left) {
+      const r = win.getBoundingClientRect();
+      win.style.left = clamp(r.left, 0, Math.max(0, innerWidth - r.width)) + 'px';
+      win.style.top = clamp(r.top, 0, Math.max(0, innerHeight - 60)) + 'px';
+    }
+  });
+}
+
+/* ---------- start-up ---------- */
+function init() {
+  Object.keys(RANDOM).forEach(k => RANDOM[k]());
+  bindSide();
+  renderSide();
+  tmBuild(); tmDrag();
+  $('#tmBtn').addEventListener('click', () => tmToggle());
+  $('#tmClose').addEventListener('click', () => tmToggle(false));
+  $('#tmMin').addEventListener('click', () => $('#tm').classList.toggle('min'));
+  $('#pause').addEventListener('change', e => { E.paused = e.target.checked; });
+  $('#restart').addEventListener('click', () => { E.t = 0; E.lastT = -1; E.dirty = true; if (E.view && E.view.mount) { E.view.mount($('#plot')); } });
+  $('#skip').addEventListener('click', () => { E.t = E.max; E.dirty = true; });
+  $('#speed').addEventListener('change', e => { E.speed = +e.target.value; });
+  let rt = 0;
+  new ResizeObserver(() => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      const host = $('#plot');
+      if (E.view && E.view.w !== undefined && Math.abs(host.clientWidth - E.view.w) > 8 && E.view.mount) {
+        E.view.mount(host); E.dirty = true;
+      }
+    }, 120);
+  }).observe($('#plot'));
+  run();
+  requestAnimationFrame(loop);
+}
+init();
+})();
+
+</script>
+
+</body></html>
